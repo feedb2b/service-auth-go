@@ -1,0 +1,244 @@
+{
+  "note": "Validate each map. errors/warnings list {permission, problem}; compare as sets.",
+  "problems": [
+    "invalid_key",
+    "missing_role",
+    "unknown_role",
+    "unknown_level",
+    "microservice_own",
+    "admin_company"
+  ],
+  "cases": [
+    {
+      "name": "valid map",
+      "map": {
+        "orders:read": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "all"
+        },
+        "order-line:settle": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "none",
+          "integration": "company",
+          "microservice": "all"
+        }
+      },
+      "expect": {
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "name": "empty map",
+      "map": {},
+      "expect": {
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "name": "uppercase key",
+      "map": {
+        "Orders:Read": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "all"
+        }
+      },
+      "expect": {
+        "errors": [
+          {
+            "permission": "Orders:Read",
+            "problem": "invalid_key"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "key without action",
+      "map": {
+        "orders": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "all"
+        }
+      },
+      "expect": {
+        "errors": [
+          {
+            "permission": "orders",
+            "problem": "invalid_key"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "wildcard key",
+      "map": {
+        "orders:*": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "all"
+        }
+      },
+      "expect": {
+        "errors": [
+          {
+            "permission": "orders:*",
+            "problem": "invalid_key"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "missing role",
+      "map": {
+        "orders:read": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company"
+        }
+      },
+      "expect": {
+        "errors": [
+          {
+            "permission": "orders:read",
+            "problem": "missing_role"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "unknown role",
+      "map": {
+        "orders:read": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "all",
+          "root": "all"
+        }
+      },
+      "expect": {
+        "errors": [
+          {
+            "permission": "orders:read",
+            "problem": "unknown_role"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "unknown level",
+      "map": {
+        "orders:read": {
+          "admin": "everything",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "all"
+        }
+      },
+      "expect": {
+        "errors": [
+          {
+            "permission": "orders:read",
+            "problem": "unknown_level"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "microservice 'own'",
+      "map": {
+        "orders:read": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "own"
+        }
+      },
+      "expect": {
+        "errors": [
+          {
+            "permission": "orders:read",
+            "problem": "microservice_own"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "admin 'company' is a warning",
+      "map": {
+        "orders:read": {
+          "admin": "company",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "all"
+        }
+      },
+      "expect": {
+        "errors": [],
+        "warnings": [
+          {
+            "permission": "orders:read",
+            "problem": "admin_company"
+          }
+        ]
+      }
+    },
+    {
+      "name": "every problem is reported together",
+      "map": {
+        "bad": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "all"
+        },
+        "orders:read": {
+          "admin": "all",
+          "client_admin": "company",
+          "client": "own",
+          "integration": "company",
+          "microservice": "own"
+        }
+      },
+      "expect": {
+        "errors": [
+          {
+            "permission": "bad",
+            "problem": "invalid_key"
+          },
+          {
+            "permission": "orders:read",
+            "problem": "microservice_own"
+          }
+        ],
+        "warnings": []
+      }
+    }
+  ]
+}

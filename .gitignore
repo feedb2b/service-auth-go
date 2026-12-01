@@ -1,0 +1,4 @@
+# test binaries and coverage
+*.test
+*.out
+coverage.*

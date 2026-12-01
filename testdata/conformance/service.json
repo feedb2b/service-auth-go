@@ -1,0 +1,46 @@
+{
+  "description": "The reference service every implementation builds for requests.json. Handlers answer 200 with the access context (principal without its token) and the reserved identity headers they can still see.",
+  "config": {
+    "env": "local",
+    "jwtIssuer": "urn:feedb2b:auth:conformance",
+    "jwksUrl": "keys/jwks.json (resolve to an absolute path)",
+    "audiences": "default (all three)"
+  },
+  "permissions": {
+    "orders:read": {
+      "admin": "all",
+      "client_admin": "company",
+      "client": "own",
+      "integration": "company",
+      "microservice": "all"
+    },
+    "orders:delete": {
+      "admin": "all",
+      "client_admin": "company",
+      "client": "none",
+      "integration": "none",
+      "microservice": "none"
+    }
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/public",
+      "mark": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/orders",
+      "mark": "orders:read"
+    },
+    {
+      "method": "DELETE",
+      "path": "/orders/1",
+      "mark": "orders:delete"
+    }
+  ],
+  "response": {
+    "access": "{ principal: <§5.7 without token> | null, accessType, permission, origin, lastCaller }",
+    "seenIdentityHeaders": "names of reserved identity headers (§4.3) present on the request when the handler runs, sorted"
+  }
+}

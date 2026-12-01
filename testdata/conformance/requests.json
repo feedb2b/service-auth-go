@@ -1,0 +1,439 @@
+{
+  "note": "Replace {{token:<name>}} with the token of that name from tokens.json. Compare status; headers and body when given (headers case-insensitive, exact value); \"access\" fields as a subset of the response access context; seenIdentityHeaders exactly.",
+  "requests": [
+    {
+      "name": "public without a token",
+      "method": "GET",
+      "path": "/public",
+      "headers": {},
+      "expect": {
+        "status": 200,
+        "access": {
+          "principal": null,
+          "accessType": null,
+          "permission": null
+        }
+      }
+    },
+    {
+      "name": "public with a valid token sees the principal",
+      "method": "GET",
+      "path": "/public",
+      "headers": {
+        "authorization": "Bearer {{token:user_client}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "principal": {
+            "kind": "user",
+            "userId": 4,
+            "companyId": 3
+          },
+          "accessType": null,
+          "permission": null
+        }
+      }
+    },
+    {
+      "name": "public with an invalid token",
+      "method": "GET",
+      "path": "/public",
+      "headers": {
+        "authorization": "Bearer {{token:expired}}"
+      },
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer error=\"invalid_token\""
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "public with a malformed token",
+      "method": "GET",
+      "path": "/public",
+      "headers": {
+        "authorization": "Bearer broken"
+      },
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer error=\"invalid_token\""
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "public with an empty Bearer",
+      "method": "GET",
+      "path": "/public",
+      "headers": {
+        "authorization": "Bearer "
+      },
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer error=\"invalid_token\""
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "public with Basic is anonymous",
+      "method": "GET",
+      "path": "/public",
+      "headers": {
+        "authorization": "Basic b3JkZXJzOnNlY3JldA=="
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "principal": null
+        }
+      }
+    },
+    {
+      "name": "unknown route with an invalid token",
+      "method": "GET",
+      "path": "/does-not-exist",
+      "headers": {
+        "authorization": "Bearer {{token:wrong_key}}"
+      },
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer error=\"invalid_token\""
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "orders:read without a token",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {},
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer"
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "orders:read as admin → all",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Bearer {{token:user_admin}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "all",
+          "permission": "orders:read",
+          "principal": {
+            "kind": "user",
+            "role": "admin"
+          }
+        }
+      }
+    },
+    {
+      "name": "orders:read as client_admin → company",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Bearer {{token:user_client_admin}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "company"
+        }
+      }
+    },
+    {
+      "name": "orders:read as client → own",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Bearer {{token:user_client}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "own"
+        }
+      }
+    },
+    {
+      "name": "orders:read as integration → company",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Bearer {{token:integration}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "company",
+          "principal": {
+            "kind": "integration",
+            "integrationId": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "orders:read as microservice → all",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Bearer {{token:microservice}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "all",
+          "principal": {
+            "kind": "microservice",
+            "microserviceId": 9
+          }
+        }
+      }
+    },
+    {
+      "name": "orders:delete as client → 403",
+      "method": "DELETE",
+      "path": "/orders/1",
+      "headers": {
+        "authorization": "Bearer {{token:user_client}}"
+      },
+      "expect": {
+        "status": 403,
+        "body": {
+          "statusCode": 403,
+          "message": "Forbidden",
+          "permission": "orders:delete"
+        }
+      }
+    },
+    {
+      "name": "orders:delete as microservice → 403",
+      "method": "DELETE",
+      "path": "/orders/1",
+      "headers": {
+        "authorization": "Bearer {{token:microservice}}"
+      },
+      "expect": {
+        "status": 403,
+        "body": {
+          "statusCode": 403,
+          "message": "Forbidden",
+          "permission": "orders:delete"
+        }
+      }
+    },
+    {
+      "name": "orders:delete as client_admin → company",
+      "method": "DELETE",
+      "path": "/orders/1",
+      "headers": {
+        "authorization": "Bearer {{token:user_client_admin}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "company",
+          "permission": "orders:delete"
+        }
+      }
+    },
+    {
+      "name": "dashboard cookie",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "cookie": "theme=dark; __Host-access_token={{token:user_client}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "own",
+          "principal": {
+            "kind": "user",
+            "userId": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "microservice token in the cookie",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "cookie": "theme=dark; __Host-access_token={{token:microservice}}"
+      },
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer error=\"invalid_token\""
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "invalid Bearer never falls back to a valid cookie",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Bearer {{token:expired}}",
+        "cookie": "theme=dark; __Host-access_token={{token:user_admin}}"
+      },
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer error=\"invalid_token\""
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "Bearer wins over the cookie",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Bearer {{token:microservice}}",
+        "cookie": "theme=dark; __Host-access_token={{token:user_client}}"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "all",
+          "principal": {
+            "kind": "microservice"
+          }
+        }
+      }
+    },
+    {
+      "name": "Basic + valid cookie is anonymous (no fallback)",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Basic b3JkZXJzOnNlY3JldA==",
+        "cookie": "theme=dark; __Host-access_token={{token:user_admin}}"
+      },
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer"
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "forged identity headers without a token: removed, anonymous",
+      "method": "GET",
+      "path": "/public",
+      "headers": {
+        "x-user-id": "2",
+        "x-company-id": "2",
+        "x-role": "admin",
+        "x-subject": "user:2",
+        "x-token-exp": "9999999999",
+        "x-access-type": "all"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "principal": null
+        },
+        "seenIdentityHeaders": []
+      }
+    },
+    {
+      "name": "forged identity headers on a permission endpoint without a token",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "x-user-id": "2",
+        "x-role": "admin"
+      },
+      "expect": {
+        "status": 401,
+        "headers": {
+          "www-authenticate": "Bearer"
+        },
+        "body": {
+          "statusCode": 401,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "forged identity headers with a valid token: removed, identity from the token",
+      "method": "GET",
+      "path": "/orders",
+      "headers": {
+        "authorization": "Bearer {{token:user_client}}",
+        "x-user-id": "2",
+        "x-role": "admin"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "accessType": "own",
+          "principal": {
+            "userId": 4,
+            "role": "client"
+          }
+        },
+        "seenIdentityHeaders": []
+      }
+    },
+    {
+      "name": "mesh headers reach the access context",
+      "method": "GET",
+      "path": "/public",
+      "headers": {
+        "x-origin": " dashboard ",
+        "x-last-call-service": "gateway"
+      },
+      "expect": {
+        "status": 200,
+        "access": {
+          "origin": "dashboard",
+          "lastCaller": "gateway"
+        }
+      }
+    }
+  ]
+}
